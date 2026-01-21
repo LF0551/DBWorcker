@@ -1,23 +1,39 @@
-cmake_minimum_required(VERSION 3.26)
-project(DBWriter)
+cmake_minimum_required(VERSION 3.25)
+project(DBWriter LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+set(BIN_DIR "${CMAKE_SOURCE_DIR}/bin")
 
-set(API_DIR "${CMAKE_SOURCE_DIR}" )
-set(BIN_DIR "${CMAKE_SOURCE_DIR}/bin" )
-set(OUT_DIR "${BIN_DIR}")
+find_package(SQLite3 REQUIRED)
 
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(SQLITE3 REQUIRED sqlite3)
+add_library(sqlite_writer
+    src/Database.cpp
+    src/Schema.cpp
+    src/Statement.cpp
+    src/Transaction.cpp
+    src/Writer.cpp
+)
 
-include_directories(${SQLITE3_INCLUDE_DIRS})
+target_include_directories(sqlite_writer PUBLIC
+    ${CMAKE_SOURCE_DIR}/include
+    ${SQLite3_INCLUDE_DIRS}
+)
 
-add_executable(${PROJECT_NAME} main.cpp)
+target_link_libraries(sqlite_writer PUBLIC ${SQLite3_LIBRARIES})
 
-target_link_libraries(${PROJECT_NAME} ${SQLITE3_LIBRARIES})
+add_executable(sqlite_writer_example examples/main.cpp)
+target_link_libraries(sqlite_writer_example PRIVATE sqlite_writer)
 
-set_target_properties(${PROJECT_NAME} PROPERTIES
-        ARCHIVE_OUTPUT_DIRECTORY "${BIN_DIR}"
-        LIBRARY_OUTPUT_DIRECTORY "${BIN_DIR}"
-        RUNTIME_OUTPUT_DIRECTORY "${BIN_DIR}")
+add_executable(sqlite_writer_tests tests/test_sqlite_writer.cpp)
+target_link_libraries(sqlite_writer_tests PRIVATE sqlite_writer)
+
+enable_testing()
+add_test(NAME sqlite_writer_tests COMMAND sqlite_writer_tests)
+
+set_target_properties(sqlite_writer sqlite_writer_example sqlite_writer_tests PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY "${BIN_DIR}"
+    LIBRARY_OUTPUT_DIRECTORY "${BIN_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY "${BIN_DIR}"
+)
